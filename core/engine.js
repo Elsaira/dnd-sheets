@@ -626,7 +626,7 @@
         attack: ability ? pb + mod[ability] + bonus("spellAttack") - sheet.d20Penalty : null };
       const up = E.upcast(spell, slotLevel);
       if (up) out.upcast = up;
-      if (spell.heal) out.heal = spell.heal.text || spell.heal.dice + (spell.heal.mod && ability && mod[ability] ? E.signed(mod[ability]) : "") + (up && up.heal ? " (+" + up.heal + ")" : "") + " PV";
+      if (spell.heal) out.heal = spell.heal.text || (up && up.heal ? E.addDice(spell.heal.dice, up.heal) : spell.heal.dice) + (spell.heal.mod && ability && mod[ability] ? E.signed(mod[ability]) : "") + " PV";
       if (spell.damage) {
         const extra = bonus("spellDamage." + spell.id);
         const type = " " + DND.label(spell.damage.type).toLowerCase();
@@ -667,6 +667,13 @@
     sheet.spells.sort((a, b) => a.spell.level - b.spell.level || a.spell.name.fr.localeCompare(b.spell.name.fr));
     const castingTimes = Object.fromEntries(of("castingTime").map((x) => [x.effect.spell, x.effect.value]));
     for (const sp of sheet.spells) sp.castingTime = castingTimes[sp.spell.id] || sp.spell.castingTime;
+    const slotLevels = [...new Set([...sheet.spellSlots.filter((x) => x.max).map((x) => x.level), ...(pact ? [pact.level] : [])])].sort((x, y) => x - y);
+    for (const sp of sheet.spells) {
+      const spell = sp.spell;
+      sp.castLevel = (sp.upcast && sp.upcast.slotLevel) || spell.level;
+      const levels = spell.level && !sp.atWill && !spell.custom && (spell.upcast || DND.data.spellUpcast[spell.id]) ? slotLevels.filter((l) => l >= spell.level) : [];
+      if (levels.length > 1) { sp.castLevels = levels; sp.atLevel = Object.fromEntries(levels.map((l) => [l, decorate(spell, sp.ability, l)])); }
+    }
   }
 
   E.concentrationInfo = function (sheet, state) {
@@ -845,7 +852,7 @@
     for (const s of sheet.spells) {
       if (s.spell.damage && (s.spell.attack || s.spell.save)) {
         const sp = parts("spellDamage." + s.spell.id);
-        attacks.push({ kind: "spell", spell: s.spell, castingTime: s.castingTime, name: s.spell.name.fr, nameEn: s.spell.name.en, toHit: s.spell.attack ? s.attack : null,
+        attacks.push({ kind: "spell", spell: s.spell, entry: s, castingTime: s.castingTime, name: s.spell.name.fr, nameEn: s.spell.name.en, toHit: s.spell.attack ? s.attack : null,
           hitInfo: s.spell.attack && s.ability ? E.detail([[pb, "maîtrise"], [mod[s.ability], ab(s.ability)], ...parts("spellAttack"), pen]) : null,
           dmgInfo: sp.length ? E.detail([[(/\d*d\d+/.exec(s.damage) || ["dés"])[0], "sort"], ...sp]) : null,
           save: s.spell.save ? { ability: s.spell.save, dc: s.dc } : null, damage: s.damage, alt: s.damageAlt,

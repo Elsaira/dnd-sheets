@@ -239,7 +239,17 @@ eq("Sort d'un lanceur à emplacements normaux : texte seul", E.upcast(DND.data.s
   const w = E.newCharacter();
   w.abilities.cha = 18;
   w.classes = [{ id: "warlock", level: 5, subclass: "celestial", choices: {} }];
-  eq("Soins : emplacement de pacte niv. 3", E.compute(w).spells.find((x) => x.spell.id === "cure-wounds").heal, "2d8+4 (+4d8) PV");
+  eq("Soins : emplacement de pacte niv. 3", E.compute(w).spells.find((x) => x.spell.id === "cure-wounds").heal, "6d8+4 PV");
+  eq("Pacte seul : pas de choix de niveau", E.compute(w).spells.find((x) => x.spell.id === "cure-wounds").castLevels, undefined);
+  c.spells.push({ id: "inflict-wounds", source: "cleric" }, { id: "shield-of-faith", source: "cleric" });
+  const cs = E.compute(c), cure = cs.spells.find((x) => x.spell.id === "cure-wounds"), wounds = cs.spells.find((x) => x.spell.id === "inflict-wounds");
+  eq("Niveaux d'emplacement proposés", cure.castLevels, [1, 2, 3]);
+  eq("Soins au niveau 1, 2, 3", [1, 2, 3].map((l) => cure.atLevel[l].heal), ["2d8+3 PV", "4d8+3 PV", "6d8+3 PV"]);
+  eq("Blessure au niveau 3", wounds.atLevel[3].damage, "4d10 nécrotique");
+  eq("Blessure au niveau 3 : effet affiché", wounds.atLevel[3].upcast.summary, ["dégâts +2d10"]);
+  eq("Ligne d'attaque liée au sort", cs.attacks.find((a) => a.name === "Blessure").entry, wounds);
+  eq("Sort sans niveau supérieur : pas de choix", cs.spells.find((x) => x.spell.id === "shield-of-faith").castLevels, undefined);
+  eq("Niveau par défaut = niveau du sort", wounds.castLevel, 1);
 }
 eq("Image majeure niv. 4 sans concentration", E.upcast(DND.data.spells["major-image"], 4).noConcentration, true);
 eq("Maléfice niv. 2", E.upcast(DND.data.spells.hex, 2).summary, ["durée jusqu'à 4 heures"]);

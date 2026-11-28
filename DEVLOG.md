@@ -1,5 +1,9 @@
 # Journal de développement : fiches D&D 5.5 (règles 2024)
 
+## 2026-11-28 : Dégâts et soins selon le niveau d'emplacement
+
+Demandé par Plouf (Blessure, Soins…). Pour chaque sort qui a un effet à niveau supérieur (`upcast` du sort ou data/spell-upcast.js), le moteur calcule l'effet à chaque niveau d'emplacement dont dispose le personnage (`sp.castLevels`, `sp.atLevel[niveau]` : dégâts, soins, résumé ; `sp.castLevel` = niveau par défaut, celui du pacte s'il y en a un). Un petit menu « niv. N » à côté du nom, dans l'onglet Sorts, le tableau Attaques et la carte Soins, choisit le niveau ; les trois suivent le même choix, et les dés copiés ou envoyés sur Discord aussi (Blessure niv. 2 : 3d10, Soins niv. 2 : 4d8+3). Choix gardé dans l'interface seulement (`App.ui.castLevel`), pas dans le personnage : retour au niveau de base au rechargement. Pas de menu pour un pacte seul (un seul niveau d'emplacement). Les soins améliorés s'additionnent : « 6d8+4 PV » au lieu de « 2d8+4 (+4d8) PV ». 553 tests.
+
 ## 2026-11-28 : Distances en tiles
 
 Demandé par Plouf : chaque distance affichée donne aussi sa valeur en tiles (1 tile = 1,5 m) : « 9 m (6 tiles) », « 24/96 m (16/64 tiles) » pour une portée d'arme, « Corde (15 m, 10 tiles) » dans une parenthèse. `E.withTiles(texte)` repère « N m », « N mètre(s) » et « N m/N m » ; les valeurs qui ne sont pas des multiples de 1,5 m (5 km, 100 m) restent telles quelles. Appliqué à l'affichage seulement, par un filtre générique de `core/dom.js` (`DND.dom.textFilter` sur les textes, `titleFilter` sur les infobulles) branché dans core/app.js : vitesses, sens, portées d'armes et de sorts, textes des aptitudes et des sorts, inventaire, sans toucher aux données ni aux champs de saisie. Les tiles s'affichent en petit gris (`.tiles`), le nombre reste collé à son unité. Débordement déjà présent à 390 px dans l'onglet Sorts (416 px, avec ou sans tiles) non traité. 545 tests.

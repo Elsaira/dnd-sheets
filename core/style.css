@@ -116,6 +116,7 @@ html.paper .ability.ability-color { border-top-color: var(--ability-color); }
 .strip.small .stat { background: var(--panel-2); }
 .stat-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .stat-value { font-size: 1.35rem; font-weight: 700; }
+select.cast-level { font-size: .75rem; padding: 0 .15rem; margin-left: .35rem; border-radius: 4px; vertical-align: middle; }
 .tiles { font-size: .85em; font-weight: 400; color: var(--muted); white-space: nowrap; }
 .stat-value .tiles { font-size: .55em; }
 /* Inspiration héroïque activée : carte remplie de la couleur d'accent de la classe, épaisse bordure */

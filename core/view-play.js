@@ -17,6 +17,17 @@
     return out.concat(text || []);
   };
   const damageRoll = (text, label, info) => diceRolls(text, "Dégâts de " + label, info);
+  const castAt = (sp) => {
+    const level = DND.app.ui.castLevel[sp.spell.id], v = level && sp.atLevel && sp.atLevel[level];
+    return v ? { ...sp, damage: v.damage, damageAlt: v.damageAlt, heal: v.heal, upcast: v.upcast || null, level, chosen: true } : { ...sp, level: sp.castLevel };
+  };
+  const attackAt = (a) => {
+    if (!a.entry || !a.entry.castLevels) return a;
+    const v = castAt(a.entry);
+    return { ...a, damage: v.damage, alt: v.damageAlt, dmgInfo: v.damage === a.damage ? a.dmgInfo : null };
+  };
+  const levelPicker = (sp) => sp.castLevels ? h("select", { class: "cast-level", "data-change": "castLevel", "data-spell": sp.spell.id, value: String(castAt(sp).level),
+    title: "Niveau de l'emplacement de sort : dégâts et soins recalculés" }, sp.castLevels.map((l) => h("option", { value: String(l) }, "niv. " + l))) : null;
 
   DND.views.play = function (App) {
     const s = App.sheet, ch = App.ch;
@@ -433,12 +444,13 @@
     return h("section", { class: ["card", "attack-zone"] }, h("h3", null, "Attaques"),
       h("table", { class: "attacks compact-table" },
         h("thead", null, h("tr", null, h("th", null, "Nom"), h("th", null, "Attaque"), h("th", null, "Dégâts"), h("th", null, "Portée"))),
-        h("tbody", null, s.attacks.map((a) => h("tr", { class: a.kind === "weapon" && !a.equipped ? "dim" : "" },
+        h("tbody", null, s.attacks.map(attackAt).map((a) => h("tr", { class: a.kind === "weapon" && !a.equipped ? "dim" : "" },
           h("td", { title: [en(a.nameEn), a.props.join(", ")].filter(Boolean).join(" · ") },
             actionMarker(a.kind === "spell" ? a.castingTime : "action"),
             a.kind === "spell" && a.spell && !a.spell.custom
               ? h("a", { href: DND.config.spellUrl(a.spell), target: "_blank", rel: "noopener", title: "EN : " + a.spell.name.en + " · description complète sur AideDD" }, a.name)
               : a.name,
+            a.entry ? levelPicker(a.entry) : null,
             a.mastery ? h("span", { class: "tag", title: a.mastery.summary }, a.mastery.fr) : null,
             a.kind === "weapon" && !a.proficient ? h("span", { class: "tag warn", title: "Arme non maîtrisée" }, "non maîtrisée") : null,
             a.bond ? h("span", { class: "tag", title: a.bond }, s.weaponBond ? s.weaponBond.column : "Pacte") : null,
@@ -476,13 +488,14 @@
     const sorted = spells.slice().sort((a, b) => a.spell.level - b.spell.level || a.spell.name.fr.localeCompare(b.spell.name.fr));
     if (!sorted.length) return null;
     return h("section", { class: ["card", className] }, h("h3", null, title),
-      h("ul", { class: "support-spells" }, sorted.map((sp) => {
-        const spell = sp.spell;
+      h("ul", { class: "support-spells" }, sorted.map((base) => {
+        const sp = castAt(base), spell = sp.spell;
         const info = [spell.level ? "Niveau " + spell.level : "Tour de magie", E.range(spell.range), spell.duration].filter(Boolean).join(" · ");
         return h("li", null,
           h("span", { class: "support-spell-name" }, actionMarker(sp.castingTime),
             spell.custom ? h("b", null, spell.name.fr)
-              : h("a", { href: DND.config.spellUrl(spell), target: "_blank", rel: "noopener", title: "EN : " + spell.name.en + " · description complète sur AideDD" }, spell.name.fr)),
+              : h("a", { href: DND.config.spellUrl(spell), target: "_blank", rel: "noopener", title: "EN : " + spell.name.en + " · description complète sur AideDD" }, spell.name.fr),
+            sp.heal ? levelPicker(base) : null),
           h("span", { class: "small-text muted" }, info + (spell.concentration ? " · Concentration" : "")),
           sp.heal ? h("b", { class: "healing-value" }, diceRolls(sp.heal, "Soins de " + spell.name.fr)) : null);
       })));
@@ -621,11 +634,11 @@
       customSpellForm(App));
   }
 
-  function spellRow(App, sp) {
-    const spell = sp.spell;
+  function spellRow(App, base) {
+    const sp = castAt(base), spell = sp.spell;
     const tags = [];
     for (const comp of componentsOf(spell)) tags.push(h("span", { class: "tag comp", title: comp.title }, comp.label));
-    const up = sp.upcast && sp.upcast.slotLevel ? sp.upcast : null; // effet calculé (Magie de pacte)
+    const up = sp.upcast && sp.upcast.slotLevel ? sp.upcast : null;
     const concentration = spell.concentration && !(up && up.noConcentration);
     if (concentration) tags.push(h("span", { class: "tag", title: "Concentration" }, "C"));
     if (spell.ritual) tags.push(h("span", { class: "tag", title: "Rituel" }, "R"));
@@ -641,11 +654,12 @@
         spell.custom ? h("b", null, spell.name.fr)
           : h("a", { href: DND.config.spellUrl(spell), target: "_blank", rel: "noopener", title: "EN : " + spell.name.en + " · description complète sur AideDD" }, spell.name.fr),
         tags,
+        levelPicker(base),
         (() => { const info = [CAST[sp.castingTime] || sp.castingTime, E.range(spell.range), (up && up.duration) || spell.duration].filter(Boolean).join(" · ");
           return info ? h("span", { class: "muted small-text" }, " · " + info) : null; })(),
         effect.length ? h("div", { class: "small-text" }, effect.map((e, i) => [i ? " · " : null, e])) : null,
         spell.notes ? h("div", { class: "small-text muted" }, spell.notes) : null,
-        sp.upcast ? upcastLine(sp) : null),
+        sp.upcast || base.upcast ? upcastLine(sp.upcast ? sp : { ...sp, upcast: E.upcast(spell) }) : null),
       h("div", { class: "spell-side" },
         h("small", { class: "muted" }, sp.source + (sp.alwaysPrepared ? " · toujours préparé" : "")),
         sp.freeCast ? pips(sp.freeCast.max, App.sheet.resources.find((r) => r.id === sp.resourceId).spent, "resource", { "data-id": sp.resourceId }) : null,
@@ -661,7 +675,7 @@
     if (up.slotLevel) {
       const free = sp.freeCast ? " (lancement gratuit : niveau " + sp.spell.level + ")" : "";
       return h("div", { class: "small-text upcast", title: "Emplacement de niveau supérieur : " + up.text },
-        h("b", null, "Emplacement de pacte niv. " + up.slotLevel + " : "), up.summary.join(" · ") + free);
+        h("b", null, (sp.chosen ? "Emplacement niv. " : "Emplacement de pacte niv. ") + up.slotLevel + " : "), up.summary.join(" · ") + free);
     }
     return h("div", { class: "small-text muted upcast" }, h("i", null, "Niveau supérieur : "), up.text);
   }
@@ -896,6 +910,7 @@
     }),
     spendHitDie: (d) => DND.app.update((ch, s) => R.spendHitDie(ch, s, d.die)),
     hitDie: (d) => DND.app.update((ch, s) => R.adjustHitDie(ch, s, d.die, Number(d.delta))),
+    castLevel: (d, value) => DND.app.setUi({ castLevel: { ...DND.app.ui.castLevel, [d.spell]: Number(value) } }),
     concentrate: (d) => DND.app.update((ch) => { ch.state.concentration = ch.state.concentration === d.name ? "" : d.name; ch.state.concentrationChecks = []; }),
     concentrationCheck: (d) => DND.app.update((ch) => { ch.state.concentrationChecks.splice(Number(d.i), 1); }),
     attunementMax: (d, value, el) => DND.app.update((ch) => { ch.settings.attunementMax = el.value === "" ? "" : Math.max(0, Math.round(Number(el.value))); }),

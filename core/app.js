@@ -6,7 +6,7 @@
   const App = {
     ch: null,
     sheet: null,
-    ui: { mode: "play", tab: "combat", modal: null, toast: "", amount: "", addSpell: {}, addItem: "", search: {}, openActions: {} },
+    ui: { mode: "play", tab: "combat", modal: null, toast: "", amount: "", addSpell: {}, addItem: "", search: {}, openActions: {}, castLevel: {} },
   };
   DND.app = App;
   DND.dom.titleFilter = E.withTiles;

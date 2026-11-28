@@ -862,6 +862,13 @@
     const m = Math.round(feet * 0.3 * 10) / 10;
     return String(m).replace(".", ",") + " m";
   };
+  const tiles = (m) => { const t = Number(m.replace(",", ".")) / 1.5; return Math.abs(t - Math.round(t)) < 1e-9 && t > 0 ? Math.round(t) : null; };
+  E.withTiles = (text) => text.replace(/(?<![\w,])(\d+(?:,\d+)?)(?: m)?\/(\d+(?:,\d+)?) m(?![\wÀ-ÿ²³])|(?<![\w,])(\d+(?:,\d+)?) ?(?:m|mètres?)(?![\wÀ-ÿ²³])/g, (all, a, b, c, at) => {
+    const ta = tiles(c || a), tb = c ? ta : tiles(b);
+    if (!ta || !tb) return all;
+    const value = (c ? ta : ta + "/" + tb) + (tb > 1 ? " tiles" : " tile");
+    return (c ? all.replace(" ", " ") : a + "/" + b + " m") + (text[at + all.length] === ")" ? ", " + value : " (" + value + ")");
+  });
   E.range = (r) => (r === "self" ? "Personnelle" : r === "touch" ? "Contact" : typeof r === "number" ? E.meters(r) : r || "");
   E.kg = (lb) => String(Math.round(lb * 0.5 * 100) / 100).replace(".", ",") + " kg";
 })();

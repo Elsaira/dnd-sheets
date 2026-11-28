@@ -12,7 +12,7 @@
       else if (k === "checked") { el.checked = !!v; el.setAttribute("checked", ""); }
       else if (k === "selected") { el.selected = !!v; el.setAttribute("selected", ""); }
       else if (k === "html") el.innerHTML = v;
-      else el.setAttribute(k, v === true ? "" : v);
+      else el.setAttribute(k, v === true ? "" : k === "title" && DND.dom.titleFilter ? DND.dom.titleFilter(String(v)) : v);
     }
     appendChildren(el, children);
     if (tag === "select" && attrs && attrs.value != null) el.value = attrs.value;
@@ -23,7 +23,8 @@
     for (const c of children) {
       if (c == null || c === false || c === true) continue;
       if (Array.isArray(c)) appendChildren(el, c);
-      else el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+      else if (c instanceof Node) el.appendChild(c);
+      else for (const p of [].concat(DND.dom.textFilter ? DND.dom.textFilter(String(c)) : String(c))) el.appendChild(p instanceof Node ? p : document.createTextNode(p));
     }
   }
 

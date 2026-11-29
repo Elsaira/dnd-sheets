@@ -12,7 +12,7 @@
   DND.dom.titleFilter = E.withTiles;
   DND.dom.textFilter = (s) => {
     const t = E.withTiles(s);
-    return t === s ? s : t.split(/( \(\d+(?:\/\d+)? tiles?\)|, \d+(?:\/\d+)? tiles?(?=\)))/).map((p, i) => (i % 2 ? h("span", { class: "tiles" }, p) : p));
+    return t === s ? s : t.split(/( \(\d+(?:\/\d+)? cases?\)|, \d+(?:\/\d+)? cases?(?=\)))/).map((p, i) => (i % 2 ? h("span", { class: "tiles" }, p) : p));
   };
 
   // --- Cycle de mise à jour : modifier -> recalculer -> sauvegarder -> afficher ---

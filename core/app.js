@@ -121,8 +121,10 @@
     const summary = [classes || "Aucune classe", species && species.name.fr, bg && bg.name.fr].filter(Boolean).join(" · ");
     return h("header", { class: "topbar" },
       h("div", { class: "identity" },
-        h("h1", null, ch.name || "Sans nom"),
-        h("div", { class: "muted" }, summary, s.level ? " · niveau " + s.level : "")),
+        ch.portrait ? h("button", { class: "portrait-thumb", "data-action": "openModal", "data-modal": "portrait", title: "Agrandir le portrait" }, h("img", { src: ch.portrait, alt: "" })) : null,
+        h("div", null,
+          h("h1", null, ch.name || "Sans nom"),
+          h("div", { class: "muted" }, summary, s.level ? " · niveau " + s.level : ""))),
       h("nav", { class: "toolbar" },
         h("button", { class: ["tab", App.ui.mode === "play" && "active"], "data-action": "mode", "data-mode": "play" }, "Jeu"),
         h("button", { class: ["tab", App.ui.mode === "build" && "active"], "data-action": "mode", "data-mode": "build" },
@@ -133,6 +135,10 @@
         h("button", { "data-action": "openModal", "data-modal": "options", title: "Apparence de la fiche et salon Discord" }, "Options")));
   }
 
+  App.portraitButtons = () => [
+    h("button", { class: "small", "data-action": "pickPortrait" }, App.ch.portrait ? "Changer l'image…" : "Choisir une image…"),
+    App.ch.portrait ? h("button", { class: "small danger", "data-action": "removePortrait" }, "Retirer") : null];
+
   // --- Fenêtres ---
   function modal() {
     const m = App.ui.modal;
@@ -141,6 +147,7 @@
     else if (m === "longRest") body = confirmModal("Repos long", "Récupérer tous les PV, dés de vie, emplacements de sorts et ressources, et réduire l'épuisement de 1 ?", "longRest");
     else if (m === "shortRest") body = DND.views.shortRest(App);
     else if (m === "options") body = optionsModal();
+    else if (m === "portrait") body = [h("img", { class: "portrait-full", src: App.ch.portrait, alt: App.ch.name }), h("div", { class: "row end" }, App.portraitButtons(), h("button", { "data-action": "closeModal" }, "Fermer"))];
     else if (m && m.type === "confirm") body = confirmModal(m.title, m.text, m.action, m.data);
     return h("div", { class: "modal-backdrop", "data-action": "closeModalBackdrop" },
       h("div", { class: "modal", role: "dialog" }, body));
@@ -228,6 +235,13 @@
     setDiscordAuto: (d, value) => { pref("discordAuto", value ? "1" : null); App.setUi({}); },
     setAccent: (d, value) => App.update((ch) => { ch.settings.accent = value; }),
     resetAccent: () => App.update((ch) => { ch.settings.accent = ""; }),
+    pickPortrait: () => {
+      const input = h("input", { type: "file", accept: "image/*" });
+      input.onchange = () => input.files[0] && DND.storage.readImage(input.files[0], 512)
+        .then((src) => App.update((ch) => { ch.portrait = src; }), (e) => App.toast(e.message));
+      input.click();
+    },
+    removePortrait: () => { App.ui.modal = null; App.update((ch) => { delete ch.portrait; }); },
     export: () => DND.storage.exportFile(App.ch),
     importClick: () => document.getElementById("import-file").click(),
     newCharacter: () => {

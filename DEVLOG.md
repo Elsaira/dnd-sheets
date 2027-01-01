@@ -1,5 +1,9 @@
 # Journal de développement : fiches D&D 5.5 (règles 2024)
 
+## 2027-01-01 : Portrait du personnage
+
+Demandé par Plouf pour son groupe : chaque joueur peut importer une image de son personnage (carte « Portrait » de l'onglet Notes, ou carte Identité en Création). Vignette ronde à côté du nom, visible partout ; un clic l'agrandit. L'image est réduite à 512 px et convertie en WebP (PNG si le navigateur ne sait pas faire) par `DND.storage.readImage`, car la sauvegarde du navigateur est limitée à environ 5 Mo pour toutes les fiches. Stockée en data URL dans `ch.portrait` (absent = pas d'image), donc incluse dans l'export et l'import JSON. 554 tests.
+
 ## 2026-11-29 : « cases » au lieu de « tiles »
 
 Demandé par Plouf : les distances affichent « 9 m (6 cases) », « 24/96 m (16/64 cases) », « Corde (15 m, 10 cases) ». Seul le mot affiché change (`E.withTiles`, filtre de core/app.js), la classe CSS `.tiles` reste. 553 tests.

@@ -121,7 +121,7 @@
     const summary = [classes || "Aucune classe", species && species.name.fr, bg && bg.name.fr].filter(Boolean).join(" · ");
     return h("header", { class: "topbar" },
       h("div", { class: "identity" },
-        ch.portrait ? h("button", { class: "portrait-thumb", "data-action": "openModal", "data-modal": "portrait", title: "Agrandir le portrait" }, h("img", { src: ch.portrait, alt: "" })) : null,
+        ch.portrait ? h("button", { class: "portrait-thumb", "data-action": "openModal", "data-modal": "portrait", title: "Agrandir le portrait" }, h("img", { src: ch.portrait, alt: "", style: thumbStyle(ch.portraitCrop) })) : null,
         h("div", null,
           h("h1", null, ch.name || "Sans nom"),
           h("div", { class: "muted" }, summary, s.level ? " · niveau " + s.level : ""))),
@@ -135,8 +135,42 @@
         h("button", { "data-action": "openModal", "data-modal": "options", title: "Apparence de la fiche et salon Discord" }, "Options")));
   }
 
+  const cropWidth = (c) => c.size * Math.min(1, 1 / c.ratio);
+  const cropHeight = (c) => c.size * Math.min(1, c.ratio);
+  const pct = (v) => +(v * 100).toFixed(2) + "%";
+  function thumbStyle(c) {
+    if (!c) return null;
+    const w = 1 / cropWidth(c), ht = 1 / cropHeight(c);
+    return `width:${pct(w)};height:${pct(ht)};left:${pct(0.5 - c.x * w)};top:${pct(0.5 - c.y * ht)}`;
+  }
+  function setCrop(patch) {
+    const c = Object.assign(App.ch.portraitCrop, patch);
+    const clamp = (v, half) => Math.min(1 - half, Math.max(half, v));
+    c.x = clamp(c.x, cropWidth(c) / 2);
+    c.y = clamp(c.y, cropHeight(c) / 2);
+    App.render();
+  }
+  function onCropDrag(ev) {
+    const box = ev.target.closest && ev.target.closest(".portrait-crop");
+    if (!box || (ev.type === "pointermove" && !ev.buttons)) return;
+    if (ev.type === "pointerdown") box.setPointerCapture(ev.pointerId);
+    const r = box.getBoundingClientRect();
+    setCrop({ x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height });
+    if (ev.type === "pointerup") App.refresh(true);
+  }
+  function cropModal() {
+    const c = App.ch.portraitCrop;
+    return [h("h2", null, "Recadrer la vignette"),
+      h("p", { class: "muted small-text" }, "Cliquez ou faites glisser le cercle sur la zone à afficher en haut de la fiche."),
+      h("div", { class: "portrait-crop" }, h("img", { class: "portrait-full", src: App.ch.portrait, alt: App.ch.name, draggable: "false" }),
+        h("div", { class: "crop-circle", style: `width:${pct(cropWidth(c))};height:${pct(cropHeight(c))};left:${pct(c.x - cropWidth(c) / 2)};top:${pct(c.y - cropHeight(c) / 2)}` })),
+      h("label", { class: "row" }, "Taille ", h("input", { class: "grow", type: "range", min: 0.15, max: 1, step: 0.01, value: c.size, "data-input": "cropSize", "data-change": "saveCrop" })),
+      h("div", { class: "row end" }, h("button", { "data-action": "closeModal" }, "Terminé"))];
+  }
+
   App.portraitButtons = () => [
     h("button", { class: "small", "data-action": "pickPortrait" }, App.ch.portrait ? "Changer l'image…" : "Choisir une image…"),
+    App.ch.portrait ? h("button", { class: "small", "data-action": "cropPortrait" }, "Recadrer…") : null,
     App.ch.portrait ? h("button", { class: "small danger", "data-action": "removePortrait" }, "Retirer") : null];
 
   // --- Fenêtres ---
@@ -147,6 +181,7 @@
     else if (m === "longRest") body = confirmModal("Repos long", "Récupérer tous les PV, dés de vie, emplacements de sorts et ressources, et réduire l'épuisement de 1 ?", "longRest");
     else if (m === "shortRest") body = DND.views.shortRest(App);
     else if (m === "options") body = optionsModal();
+    else if (m === "portraitCrop") body = cropModal();
     else if (m === "portrait") body = [h("img", { class: "portrait-full", src: App.ch.portrait, alt: App.ch.name }), h("div", { class: "row end" }, App.portraitButtons(), h("button", { "data-action": "closeModal" }, "Fermer"))];
     else if (m && m.type === "confirm") body = confirmModal(m.title, m.text, m.action, m.data);
     return h("div", { class: "modal-backdrop", "data-action": "closeModalBackdrop" },
@@ -238,10 +273,22 @@
     pickPortrait: () => {
       const input = h("input", { type: "file", accept: "image/*" });
       input.onchange = () => input.files[0] && DND.storage.readImage(input.files[0], 512)
-        .then((src) => App.update((ch) => { ch.portrait = src; }), (e) => App.toast(e.message));
+        .then((src) => { App.update((ch) => { ch.portrait = src; delete ch.portraitCrop; }); App.actions.cropPortrait(); }, (e) => App.toast(e.message));
       input.click();
     },
-    removePortrait: () => { App.ui.modal = null; App.update((ch) => { delete ch.portrait; }); },
+    cropPortrait: () => {
+      const img = new Image(), ch = App.ch;
+      img.onload = () => {
+        if (App.ch !== ch) return;
+        ch.portraitCrop = ch.portraitCrop || { x: 0.5, y: 0.5, size: 1, ratio: img.width / img.height };
+        App.ui.modal = "portraitCrop";
+        App.refresh(true);
+      };
+      img.src = ch.portrait;
+    },
+    cropSize: (d, value) => setCrop({ size: Number(value) }),
+    saveCrop: () => App.refresh(true),
+    removePortrait: () => { App.ui.modal = null; App.update((ch) => { delete ch.portrait; delete ch.portraitCrop; }); },
     export: () => DND.storage.exportFile(App.ch),
     importClick: () => document.getElementById("import-file").click(),
     newCharacter: () => {
@@ -300,6 +347,7 @@
     document.addEventListener("change", onChange);
     document.addEventListener("input", onInput);
     document.addEventListener("keydown", onKey);
+    for (const t of ["pointerdown", "pointermove", "pointerup"]) document.addEventListener(t, onCropDrag);
     document.getElementById("import-file").addEventListener("change", onImport);
     try {
       App.refresh(false);

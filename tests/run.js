@@ -611,5 +611,7 @@ eq("Aasimar : résistances, vision, Lumière, Révélation au niveau 3", [s.resi
 ch.classes[0].level = 2;
 eq("Aasimar niveau 2 : pas de Révélation", E.compute(ch).resources.some((r) => r.id === "aasimar.revelation"), false);
 
+eq("Portrait : gardé à la normalisation, absent par défaut", [E.normalize({ portrait: "data:image/webp;base64,AA" }).portrait, E.newCharacter().portrait], ["data:image/webp;base64,AA", undefined]);
+
 console.log((count - failures) + " / " + count + " tests réussis.");
 process.exit(failures ? 1 : 0);

@@ -854,7 +854,9 @@
   // --- Onglet Notes ---
   function notes(App) {
     const fields = [["session", "Notes de session"], ["personality", "Personnalité"], ["appearance", "Apparence"], ["backstory", "Histoire"], ["allies", "Alliés et organisations"]];
-    return h("div", null, fields.map(([k, label]) => h("section", { class: "card" }, h("h3", null, label),
+    return h("div", null, h("section", { class: "card" }, h("h3", null, "Portrait"),
+      App.ch.portrait ? h("img", { class: "portrait-card", src: App.ch.portrait, alt: App.ch.name, "data-action": "openModal", "data-modal": "portrait" }) : h("p", { class: "muted small-text" }, "Une image de votre personnage, affichée en haut de la fiche. Elle est enregistrée avec la fiche et suit l'export."),
+      h("div", { class: "row" }, App.portraitButtons())), fields.map(([k, label]) => h("section", { class: "card" }, h("h3", null, label),
       h("textarea", { rows: k === "session" ? 8 : 4, value: App.ch.notes[k], "data-bind": "notes." + k }))));
   }
 

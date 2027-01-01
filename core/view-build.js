@@ -21,7 +21,8 @@
     return h("section", { class: "card" }, h("h2", null, "Identité"),
       h("div", { class: "row wrap" },
         h("label", null, "Nom ", h("input", { type: "text", value: App.ch.name, "data-bind": "name" })),
-        h("label", null, "Joueur ", h("input", { type: "text", value: App.ch.player, "data-bind": "player" }))));
+        h("label", null, "Joueur ", h("input", { type: "text", value: App.ch.player, "data-bind": "player" })),
+        h("span", { class: "row" }, "Portrait", App.portraitButtons())));
   }
 
   function abilities(App) {

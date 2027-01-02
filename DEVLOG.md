@@ -1,5 +1,8 @@
 # Journal de développement : fiches D&D 5.5 (règles 2024)
 
+## 2027-01-02 : Bouton Concentration collé au bord droit (onglet Sorts)
+- `.corner-actions` n'impose plus `align-self: start` : dans la colonne de droite de l'onglet Sorts, le bouton restait à gauche quand la source était longue (« Occultiste (Protecteur Archifée) · toujours préparé »).
+
 ## 2027-01-02 : Boutons toujours au même endroit
 - Bouton « Concentration » toujours en haut à droite du sort (`corner` / `.corner-actions`) : onglet Sorts, Sorts de soutien et Soins (colonne réservée, nom puis détails sur deux lignes), Attaques (sous le nom, aligné à droite, choix de Plouf).
 - Règles d'uniformité d'UI ajoutées dans AGENTS.md (place des boutons, structure des listes, sens des couleurs).

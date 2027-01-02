@@ -29,8 +29,10 @@
   const levelPicker = (sp) => sp.castLevels ? h("select", { class: "cast-level", "data-change": "castLevel", "data-spell": sp.spell.id, value: String(castAt(sp).level),
     title: "Niveau de l'emplacement de sort : dégâts et soins recalculés" }, sp.castLevels.map((l) => h("option", { value: String(l) }, "niv. " + l))) : null;
   const concentrates = (sp) => { const up = castAt(sp).upcast; return sp.spell.concentration && !(up && up.slotLevel && up.noConcentration); };
-  const concentrateButton = (sp, cls) => concentrates(sp) ? h("button", { class: ["small", "concentrate", cls, DND.app.ch.state.concentration === sp.spell.name.fr && "on"], "data-action": "concentrate", "data-name": sp.spell.name.fr,
-    title: "Noter ce sort comme sort en concentration (carte Concentration)" }, "Concentration") : null;
+  const corner = (...buttons) => buttons.some(Boolean) ? h("span", { class: "corner-actions" }, buttons) : null;
+  const concentrateButton = (sp) => { if (!concentrates(sp)) return null; const on = DND.app.ch.state.concentration === sp.spell.name.fr;
+    return h("button", { class: ["small", "concentrate", on && "on"], "data-action": "concentrate", "data-name": sp.spell.name.fr,
+      title: on ? "Concentration en cours sur ce sort : cliquer pour y mettre fin" : "Noter ce sort comme sort en concentration (carte Concentration)" }, "Concentration"); };
 
   DND.views.play = function (App) {
     const s = App.sheet, ch = App.ch;
@@ -448,17 +450,16 @@
       h("table", { class: "attacks compact-table" },
         h("thead", null, h("tr", null, h("th", null, "Nom"), h("th", null, "Attaque"), h("th", null, "Dégâts"), h("th", null, "Portée"))),
         h("tbody", null, s.attacks.map(attackAt).map((a) => h("tr", { class: a.kind === "weapon" && !a.equipped ? "dim" : "" },
-          h("td", { title: [en(a.nameEn), a.props.join(", ")].filter(Boolean).join(" · ") },
+          h("td", { title: [en(a.nameEn), a.props.join(", ")].filter(Boolean).join(" · ") }, h("div", { class: "with-corner" }, corner(a.entry && concentrateButton(a.entry)),
             actionMarker(a.kind === "spell" ? a.castingTime : "action"),
             a.kind === "spell" && a.spell && !a.spell.custom
               ? h("a", { href: DND.config.spellUrl(a.spell), target: "_blank", rel: "noopener", title: "EN : " + a.spell.name.en + " · description complète sur AideDD" }, a.name)
               : a.name,
             a.entry ? levelPicker(a.entry) : null,
-            a.entry ? concentrateButton(a.entry, "block") : null,
             a.mastery ? h("span", { class: "tag", title: a.mastery.summary }, a.mastery.fr) : null,
             a.kind === "weapon" && !a.proficient ? h("span", { class: "tag warn", title: "Arme non maîtrisée" }, "non maîtrisée") : null,
             a.bond ? h("span", { class: "tag", title: a.bond }, s.weaponBond ? s.weaponBond.column : "Pacte") : null,
-            a.option ? h("span", { class: "tag", title: "Dégâts et caractéristique calculés avec " + a.option }, a.option) : null),
+            a.option ? h("span", { class: "tag", title: "Dégâts et caractéristique calculés avec " + a.option }, a.option) : null)),
           h("td", { title: a.hitInfo }, a.toHit != null ? [sg(a.toHit), rolls(a.toHit, "Attaque " + a.name, null, a.hitInfo)] : a.save ? h("span", { class: ["ability-color", "ability-" + a.save.ability] }, "JS " + DND.data.labels[a.save.ability].short + " " + a.save.dc) : "—"),
           h("td", { title: a.dmgInfo }, damageRoll(a.damage, a.name, a.dmgInfo), a.alt ? h("small", { class: "muted", title: a.altInfo }, " (", damageRoll(a.alt, a.name, a.altInfo), ")") : null),
           h("td", null, a.range))))));
@@ -491,18 +492,20 @@
   function spellListCard(s, title, spells, className) {
     const sorted = spells.slice().sort((a, b) => a.spell.level - b.spell.level || a.spell.name.fr.localeCompare(b.spell.name.fr));
     if (!sorted.length) return null;
+    const corners = sorted.some(concentrates);
     return h("section", { class: ["card", className] }, h("h3", null, title),
-      h("ul", { class: "support-spells" }, sorted.map((base) => {
+      h("ul", { class: ["support-spells", corners && "has-corner"] }, sorted.map((base) => {
         const sp = castAt(base), spell = sp.spell;
         const up = sp.upcast && sp.upcast.slotLevel ? sp.upcast : null;
         const info = [spell.level ? "Niveau " + spell.level : "Tour de magie", E.range(spell.range), (up && up.duration) || spell.duration].filter(Boolean).join(" · ");
-        return h("li", null,
+        return h("li", null, h("div", { class: "support-spell-body" },
           h("span", { class: "support-spell-name" }, actionMarker(sp.castingTime),
             spell.custom ? h("b", null, spell.name.fr)
               : h("a", { href: DND.config.spellUrl(spell), target: "_blank", rel: "noopener", title: "EN : " + spell.name.en + " · description complète sur AideDD" }, spell.name.fr),
             sp.heal ? levelPicker(base) : null),
-          h("span", { class: "small-text muted" }, info, concentrateButton(base)),
-          sp.heal ? h("b", { class: "healing-value" }, diceRolls(sp.heal, "Soins de " + spell.name.fr)) : null);
+          h("span", { class: "small-text muted" }, info),
+          sp.heal ? h("b", { class: "healing-value" }, diceRolls(sp.heal, "Soins de " + spell.name.fr)) : null),
+          corners ? h("span", { class: "corner-actions" }, concentrateButton(base)) : null);
       })));
   }
 
@@ -666,9 +669,9 @@
         spell.notes ? h("div", { class: "small-text muted" }, spell.notes) : null,
         sp.upcast || base.upcast ? upcastLine(sp.upcast ? sp : { ...sp, upcast: E.upcast(spell) }) : null),
       h("div", { class: "spell-side" },
+        corner(concentrateButton(base)),
         h("small", { class: "muted" }, sp.source + (sp.alwaysPrepared ? " · toujours préparé" : "")),
         sp.freeCast ? pips(sp.freeCast.max, App.sheet.resources.find((r) => r.id === sp.resourceId).spent, "resource", { "data-id": sp.resourceId }) : null,
-        concentrateButton(base),
         sp.index != null ? h("button", { class: "small danger", "data-action": "removeSpell", "data-index": sp.index, title: "Retirer" }, "×") : null));
   }
 

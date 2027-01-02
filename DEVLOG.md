@@ -1,5 +1,10 @@
 # Journal de développement : fiches D&D 5.5 (règles 2024)
 
+## 2027-01-02 : Boutons toujours au même endroit
+- Bouton « Concentration » toujours en haut à droite du sort (`corner` / `.corner-actions`) : onglet Sorts, Sorts de soutien et Soins (colonne réservée, nom puis détails sur deux lignes), Attaques (coin de la case du nom).
+- Règles d'uniformité d'UI ajoutées dans AGENTS.md (place des boutons, structure des listes, sens des couleurs).
+- L'infobulle « Concentration en cours… » du bouton actif, perdue dans la fusion de la PR 18, est rétablie.
+
 ## 2027-01-02 : Bouton Concentration partout
 - Un seul bouton « Concentration » (`concentrateButton` dans core/view-play.js) dans l'onglet Sorts, la carte Sorts de soutien et le bloc Attaques (sous le niveau d'emplacement). Il remplit la carte Concentration; recliquer l'enlève. Remplace « Se concentrer » et le texte « · Concentration ».
 - Sorts de soutien : durée augmentée par la Magie de pacte affichée comme dans l'onglet Sorts.

@@ -57,6 +57,13 @@ Check before committing: `grep -n -i "cleric\|warlock\|fighter\|paladin\|sorcere
 - Classic scripts on the global `DND` namespace. No modules, bundlers, frameworks, npm packages or network calls.
 - Beige kraft theme by default with a per-class accent colour; an optional "Gris sombre" theme (`html[data-theme="grey"]` in `core/style.css`, chosen in Options, saved per browser) only overrides the colour variables. New colours go in variables so both themes follow. Do not restyle the sheet unless asked.
 
+## UI consistency
+
+- A button with a given function always sits in the same place and looks the same wherever it appears. Per-item toggles (e.g. "Concentration") go in the top-right corner of the item through `corner(...)` / `.corner-actions` in `core/view-play.js`, never after text whose length varies.
+- Items in one list share one structure: name on the first line, details on the second; when any item has a corner button, the list reserves that column for every row (`.has-corner`), so buttons line up.
+- Colours carry meaning: accent = active state (`button.on`) or the main action of a dialog (`button.primary`); neutral = available; red = a checked condition (`button.chip.on`) or a destructive action (`button.danger`). Do not colour a button for decoration.
+- Reuse the existing helper for a button (`concentrateButton`, `rolls`, `levelPicker`…) instead of building a new variant.
+
 ## Rules sources
 
 In order: SRD 5.2, then `aidedd.org/regles-24` (spells, feats, French names), then the group's own books. Non-SRD content (Artificer, Monsters of the Multiverse species, Ravenloft subclasses) is entered as mechanics only. Anything written from memory must be marked "à vérifier dans le livre" in `classes/<classe>.md` or `modules.md`. Never guess a rule silently.

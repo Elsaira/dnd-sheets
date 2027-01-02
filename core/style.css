@@ -201,7 +201,7 @@ tr.dim td { opacity: .6; }
 .support-spells li:last-child { border-bottom: none; }
 .support-spell-name { display: inline-flex; align-items: center; gap: .3rem; }
 .support-spell-name[data-action] { cursor: pointer; }
-.corner-actions { display: flex; gap: .3rem; justify-content: flex-end; align-self: start; }
+.corner-actions { display: flex; gap: .3rem; justify-content: flex-end; }
 .with-corner > .corner-actions { margin-top: .2rem; }
 .support-spells.has-corner { display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; }
 .support-spells.has-corner > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }

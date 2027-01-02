@@ -380,4 +380,5 @@ html[data-theme="grey"] {
   color-scheme: dark;
 }
 html[data-theme="grey"].paper .card, html[data-theme="grey"].paper .stat, html[data-theme="grey"].paper .ability, html[data-theme="grey"].paper .modal { box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+html[data-theme="grey"] .build-divider { color: var(--text); } html[data-theme="grey"] .build-divider .muted { color: var(--muted); }
 html[data-theme="grey"] .count.ok, html[data-theme="grey"] button.chip.on, html[data-theme="grey"] button.chip.on .chip-mark { color: #141416; }

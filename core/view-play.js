@@ -450,7 +450,7 @@
       h("table", { class: "attacks compact-table" },
         h("thead", null, h("tr", null, h("th", null, "Nom"), h("th", null, "Attaque"), h("th", null, "Dégâts"), h("th", null, "Portée"))),
         h("tbody", null, s.attacks.map(attackAt).map((a) => h("tr", { class: a.kind === "weapon" && !a.equipped ? "dim" : "" },
-          h("td", { title: [en(a.nameEn), a.props.join(", ")].filter(Boolean).join(" · ") }, h("div", { class: "with-corner" }, corner(a.entry && concentrateButton(a.entry)),
+          h("td", { title: [en(a.nameEn), a.props.join(", ")].filter(Boolean).join(" · ") }, h("div", { class: "with-corner" },
             actionMarker(a.kind === "spell" ? a.castingTime : "action"),
             a.kind === "spell" && a.spell && !a.spell.custom
               ? h("a", { href: DND.config.spellUrl(a.spell), target: "_blank", rel: "noopener", title: "EN : " + a.spell.name.en + " · description complète sur AideDD" }, a.name)
@@ -459,7 +459,8 @@
             a.mastery ? h("span", { class: "tag", title: a.mastery.summary }, a.mastery.fr) : null,
             a.kind === "weapon" && !a.proficient ? h("span", { class: "tag warn", title: "Arme non maîtrisée" }, "non maîtrisée") : null,
             a.bond ? h("span", { class: "tag", title: a.bond }, s.weaponBond ? s.weaponBond.column : "Pacte") : null,
-            a.option ? h("span", { class: "tag", title: "Dégâts et caractéristique calculés avec " + a.option }, a.option) : null)),
+            a.option ? h("span", { class: "tag", title: "Dégâts et caractéristique calculés avec " + a.option }, a.option) : null,
+            corner(a.entry && concentrateButton(a.entry)))),
           h("td", { title: a.hitInfo }, a.toHit != null ? [sg(a.toHit), rolls(a.toHit, "Attaque " + a.name, null, a.hitInfo)] : a.save ? h("span", { class: ["ability-color", "ability-" + a.save.ability] }, "JS " + DND.data.labels[a.save.ability].short + " " + a.save.dc) : "—"),
           h("td", { title: a.dmgInfo }, damageRoll(a.damage, a.name, a.dmgInfo), a.alt ? h("small", { class: "muted", title: a.altInfo }, " (", damageRoll(a.alt, a.name, a.altInfo), ")") : null),
           h("td", null, a.range))))));

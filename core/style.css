@@ -201,6 +201,7 @@ tr.dim td { opacity: .6; }
 .support-spells li:last-child { border-bottom: none; }
 .support-spell-name { display: inline-flex; align-items: center; gap: .3rem; }
 .support-spell-name[data-action] { cursor: pointer; }
+.concentrate { margin-left: .4rem; } .concentrate.block { display: block; margin: .2rem 0 0; }
 .support-spells .resource-text { flex-basis: 100%; }
 .healing-value { margin-left: auto; color: var(--good); white-space: nowrap; }
 .inventory input[type="text"] { width: 100%; }

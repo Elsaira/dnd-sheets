@@ -28,6 +28,9 @@
   };
   const levelPicker = (sp) => sp.castLevels ? h("select", { class: "cast-level", "data-change": "castLevel", "data-spell": sp.spell.id, value: String(castAt(sp).level),
     title: "Niveau de l'emplacement de sort : dégâts et soins recalculés" }, sp.castLevels.map((l) => h("option", { value: String(l) }, "niv. " + l))) : null;
+  const concentrates = (sp) => { const up = castAt(sp).upcast; return sp.spell.concentration && !(up && up.slotLevel && up.noConcentration); };
+  const concentrateButton = (sp, cls) => concentrates(sp) ? h("button", { class: ["small", "concentrate", cls, DND.app.ch.state.concentration === sp.spell.name.fr && "on"], "data-action": "concentrate", "data-name": sp.spell.name.fr,
+    title: "Noter ce sort comme sort en concentration (carte Concentration)" }, "Concentration") : null;
 
   DND.views.play = function (App) {
     const s = App.sheet, ch = App.ch;
@@ -451,6 +454,7 @@
               ? h("a", { href: DND.config.spellUrl(a.spell), target: "_blank", rel: "noopener", title: "EN : " + a.spell.name.en + " · description complète sur AideDD" }, a.name)
               : a.name,
             a.entry ? levelPicker(a.entry) : null,
+            a.entry ? concentrateButton(a.entry, "block") : null,
             a.mastery ? h("span", { class: "tag", title: a.mastery.summary }, a.mastery.fr) : null,
             a.kind === "weapon" && !a.proficient ? h("span", { class: "tag warn", title: "Arme non maîtrisée" }, "non maîtrisée") : null,
             a.bond ? h("span", { class: "tag", title: a.bond }, s.weaponBond ? s.weaponBond.column : "Pacte") : null,
@@ -490,13 +494,14 @@
     return h("section", { class: ["card", className] }, h("h3", null, title),
       h("ul", { class: "support-spells" }, sorted.map((base) => {
         const sp = castAt(base), spell = sp.spell;
-        const info = [spell.level ? "Niveau " + spell.level : "Tour de magie", E.range(spell.range), spell.duration].filter(Boolean).join(" · ");
+        const up = sp.upcast && sp.upcast.slotLevel ? sp.upcast : null;
+        const info = [spell.level ? "Niveau " + spell.level : "Tour de magie", E.range(spell.range), (up && up.duration) || spell.duration].filter(Boolean).join(" · ");
         return h("li", null,
           h("span", { class: "support-spell-name" }, actionMarker(sp.castingTime),
             spell.custom ? h("b", null, spell.name.fr)
               : h("a", { href: DND.config.spellUrl(spell), target: "_blank", rel: "noopener", title: "EN : " + spell.name.en + " · description complète sur AideDD" }, spell.name.fr),
             sp.heal ? levelPicker(base) : null),
-          h("span", { class: "small-text muted" }, info + (spell.concentration ? " · Concentration" : "")),
+          h("span", { class: "small-text muted" }, info, concentrateButton(base)),
           sp.heal ? h("b", { class: "healing-value" }, diceRolls(sp.heal, "Soins de " + spell.name.fr)) : null);
       })));
   }
@@ -639,7 +644,7 @@
     const tags = [];
     for (const comp of componentsOf(spell)) tags.push(h("span", { class: "tag comp", title: comp.title }, comp.label));
     const up = sp.upcast && sp.upcast.slotLevel ? sp.upcast : null;
-    const concentration = spell.concentration && !(up && up.noConcentration);
+    const concentration = concentrates(base);
     if (concentration) tags.push(h("span", { class: "tag", title: "Concentration" }, "C"));
     if (spell.ritual) tags.push(h("span", { class: "tag", title: "Rituel" }, "R"));
     if (sp.atWill) tags.push(h("span", { class: "tag", title: "Sans emplacement de sort" }, "à volonté"));
@@ -663,8 +668,7 @@
       h("div", { class: "spell-side" },
         h("small", { class: "muted" }, sp.source + (sp.alwaysPrepared ? " · toujours préparé" : "")),
         sp.freeCast ? pips(sp.freeCast.max, App.sheet.resources.find((r) => r.id === sp.resourceId).spent, "resource", { "data-id": sp.resourceId }) : null,
-        concentration ? h("button", { class: ["small", App.ch.state.concentration === spell.name.fr && "on"], "data-action": "concentrate", "data-name": spell.name.fr,
-          title: "Noter ce sort comme sort en concentration (onglet Combat)" }, "Se concentrer") : null,
+        concentrateButton(base),
         sp.index != null ? h("button", { class: "small danger", "data-action": "removeSpell", "data-index": sp.index, title: "Retirer" }, "×") : null));
   }
 

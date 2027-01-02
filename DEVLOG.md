@@ -1,5 +1,9 @@
 # Journal de développement : fiches D&D 5.5 (règles 2024)
 
+## 2027-01-02 : Bouton Concentration partout
+- Un seul bouton « Concentration » (`concentrateButton` dans core/view-play.js) dans l'onglet Sorts, la carte Sorts de soutien et le bloc Attaques (sous le niveau d'emplacement). Il remplit la carte Concentration; recliquer l'enlève. Remplace « Se concentrer » et le texte « · Concentration ».
+- Sorts de soutien : durée augmentée par la Magie de pacte affichée comme dans l'onglet Sorts.
+
 ## 2027-01-01 : Portrait du personnage
 
 Demandé par Plouf pour son groupe : chaque joueur peut importer une image de son personnage (carte « Portrait » de l'onglet Notes, ou carte Identité en Création). Vignette ronde à côté du nom, visible partout ; un clic l'agrandit. L'image est réduite à 512 px et convertie en WebP (PNG si le navigateur ne sait pas faire) par `DND.storage.readImage`, car la sauvegarde du navigateur est limitée à environ 5 Mo pour toutes les fiches. La zone montrée par la vignette se règle (« Recadrer… », ouvert aussi après chaque import) : cercle à faire glisser et taille, gardés dans `ch.portraitCrop = { x, y, size, ratio }` (centre et taille en fractions de l'image) sans toucher à l'image complète. Stockée en data URL dans `ch.portrait` (absent = pas d'image), donc incluse dans l'export et l'import JSON. 554 tests.
